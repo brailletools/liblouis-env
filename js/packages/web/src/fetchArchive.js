@@ -8,6 +8,22 @@ import { JS_BUILD_ARCHIVE_URL, JS_BUILD_REF } from './jsBuildVersion.js';
 
 const DONE_MARKER = '.complete';
 
+// Resolve an archive entry name under root, rejecting any ("../", absolute
+// path, ...) that would be written outside it ("Zip Slip").
+function safeEntryPath(root, name) {
+    const out = path.resolve(root, name);
+    const relative = path.relative(root, out);
+    if (
+        relative === '' ||
+        relative === '..' ||
+        relative.startsWith(`..${path.sep}`) ||
+        path.isAbsolute(relative)
+    ) {
+        throw new Error(`Refusing to extract ${JSON.stringify(name)}: path escapes ${root}`);
+    }
+    return out;
+}
+
 /**
  * Download and extract the pinned liblouis/js-build archive, caching the result
  * on disk keyed by JS_BUILD_REF. Returns the path to the extracted directory
@@ -25,13 +41,15 @@ export async function fetchJsBuildArchive() {
     const buf = Buffer.from(await res.arrayBuffer());
     const entries = unzipSync(buf);
 
-    for (const [name, data] of Object.entries(entries)) {
-        if (name.endsWith('/')) continue;
-        // GitHub archive zips wrap contents in a single top-level dir
-        // (e.g. js-build-0ae2413/...); strip it.
-        const relative = name.split('/').slice(1).join('/');
-        if (!relative) continue;
-        const out = path.join(extractDir, relative);
+    // GitHub archive zips wrap contents in a single top-level dir
+    // (e.g. js-build-0ae2413/...); strip it. Validate every entry before
+    // writing any of them.
+    const files = Object.entries(entries)
+        .filter(([name]) => !name.endsWith('/'))
+        .map(([name, data]) => [name.split('/').slice(1).join('/'), data])
+        .filter(([relative]) => relative)
+        .map(([relative, data]) => [safeEntryPath(extractDir, relative), data]);
+    for (const [out, data] of files) {
         fs.mkdirSync(path.dirname(out), { recursive: true });
         fs.writeFileSync(out, data);
     }

@@ -6,7 +6,7 @@ import path from 'node:path';
 
 import { zipSync } from 'fflate';
 
-import { fetchWindows } from '../src/fetch.js';
+import { fetchWindows, LiblouisNotFoundError } from '../src/fetch.js';
 
 test('fetchWindows downloads, extracts, and locates lou_translate.exe', async (t) => {
     const zipBuf = zipSync({
@@ -46,3 +46,26 @@ test('fetchWindows downloads, extracts, and locates lou_translate.exe', async (t
     await fetchWindows(dir);
     assert.equal(callCount, 1);
 });
+
+for (const evil of ['../escaped.txt', 'bin/../../escaped.txt', '..', '/../../escaped.txt']) {
+    test(`fetchWindows rejects the zip entry ${evil} without extracting anything`, async (t) => {
+        const root = fs.mkdtempSync(path.join(os.tmpdir(), 'liblouis-env-slip-'));
+        t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+        const dir = path.join(root, 'cache');
+        fs.mkdirSync(dir);
+        // A pre-placed archive means no download happens.
+        const zip = zipSync({
+            'bin/lou_translate.exe': new TextEncoder().encode('fake binary'),
+            [evil]: new TextEncoder().encode('escaped'),
+        });
+        const arch = process.arch === 'x64' ? 'win64' : 'win32';
+        fs.writeFileSync(path.join(dir, `liblouis-${arch}.zip`), zip);
+
+        // Twice: a failed extraction must not leave a cache the next call accepts.
+        for (let attempt = 0; attempt < 2; attempt += 1) {
+            await assert.rejects(fetchWindows(dir), LiblouisNotFoundError);
+        }
+        assert.deepEqual(fs.readdirSync(root), ['cache']);
+        assert.deepEqual(fs.readdirSync(dir), [`liblouis-${arch}.zip`]);
+    });
+}

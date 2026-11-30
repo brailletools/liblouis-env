@@ -17,6 +17,22 @@ async function download(url) {
     return Buffer.from(await res.arrayBuffer());
 }
 
+// Resolve an archive entry name under root, rejecting any ("../", absolute
+// path, ...) that would be written outside it ("Zip Slip").
+function safeEntryPath(root, name) {
+    const out = path.resolve(root, name);
+    const relative = path.relative(root, out);
+    if (
+        relative === '' ||
+        relative === '..' ||
+        relative.startsWith(`..${path.sep}`) ||
+        path.isAbsolute(relative)
+    ) {
+        throw new LiblouisNotFoundError(`Refusing to extract ${JSON.stringify(name)}: path escapes ${root}`);
+    }
+    return out;
+}
+
 function findBinary(root, name) {
     const stack = [root];
     while (stack.length) {
@@ -67,9 +83,12 @@ export async function fetchWindows(dir) {
     const extractDir = path.join(dir, arch);
     if (!fs.existsSync(extractDir)) {
         const entries = unzipSync(fs.readFileSync(zipPath));
-        for (const [name, data] of Object.entries(entries)) {
-            if (name.endsWith('/')) continue;
-            const out = path.join(extractDir, name);
+        // Validate every entry before writing any: a partly extracted directory
+        // would be treated as complete by the next call.
+        const files = Object.entries(entries)
+            .filter(([name]) => !name.endsWith('/'))
+            .map(([name, data]) => [safeEntryPath(extractDir, name), data]);
+        for (const [out, data] of files) {
             fs.mkdirSync(path.dirname(out), { recursive: true });
             fs.writeFileSync(out, data);
         }

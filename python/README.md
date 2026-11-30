@@ -48,13 +48,13 @@ Add to `pixi.toml`:
 
 ```toml
 [pypi-dependencies]
-liblouis-env = { git = "https://github.com/brailletools/liblouis-env.git", tag = "v0.1.0", subdirectory = "python" }
+liblouis-env = { git = "https://github.com/brailletools/liblouis-env.git", tag = "v0.1.1", subdirectory = "python" }
 ```
 
 or with plain pip:
 
 ```
-pip install "git+https://github.com/brailletools/liblouis-env.git@v0.1.0#subdirectory=python"
+pip install "git+https://github.com/brailletools/liblouis-env.git@v0.1.1#subdirectory=python"
 ```
 
 ## Explicit fetch (CI / Docker)

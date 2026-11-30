@@ -9,6 +9,14 @@ import { zipSync } from 'fflate';
 import { JS_BUILD_REF } from '../src/jsBuildVersion.js';
 import { fetchJsBuildArchive } from '../src/fetchArchive.js';
 
+// readdirSync's `recursive` option is missing from early Node 18, which `engines` allows.
+function filesUnder(dir) {
+    return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+        const entryPath = path.join(dir, entry.name);
+        return entry.isDirectory() ? filesUnder(entryPath) : [entryPath];
+    });
+}
+
 test('fetchJsBuildArchive rejects zip entries that escape the extract dir', async (t) => {
     const zipBuf = zipSync({
         'js-build-x/build-no-tables-utf32.js': new TextEncoder().encode('// build'),
@@ -39,8 +47,7 @@ test('fetchJsBuildArchive rejects zip entries that escape the extract dir', asyn
 
     await assert.rejects(fetchJsBuildArchive(), /path escapes/);
 
-    const written = fs.readdirSync(scratchHome, { recursive: true, withFileTypes: true });
-    assert.deepEqual(written.filter((entry) => entry.isFile()), []);
+    assert.deepEqual(filesUnder(scratchHome), []);
 });
 
 test('fetchJsBuildArchive extracts, strips top-level dir, and caches on disk', async (t) => {

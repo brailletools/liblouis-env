@@ -73,6 +73,15 @@ def find_cached_windows_binary() -> Path | None:
     return _find_binary(_cache_path() / _windows_arch(), "lou_translate.exe")
 
 
+def find_cached_tables() -> Path | None:
+    """Return the tables directory a previous fetch left in the cache, or None.
+
+    Read-only: never downloads, extracts or creates anything.
+    """
+    tables_dir = _cache_path() / "tables"
+    return tables_dir if tables_dir.is_dir() else None
+
+
 def _fetch_windows(cache_dir: Path) -> Path:
     arch = _windows_arch()
     zip_path = cache_dir / f"liblouis-{arch}.zip"

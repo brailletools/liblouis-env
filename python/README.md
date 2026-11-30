@@ -40,7 +40,7 @@ TABLE_PATH = get_liblouis_tables()  # Path to a directory of .ctb/.utb/etc. tabl
 1. the `LOUIS_TABLE_PATH` environment variable, if set (same variable liblouis's own tools read; first entry used if it's an OS-path-separated list)
 2. downloaded from the pinned release's source tarball on GitHub and cached under a version-specific directory (the platform binary zips don't reliably include the full table set)
 
-`resolve_liblouis_tables()` does only step 1 — returns `None` instead of downloading, same rationale as `resolve_lou_translate()`.
+`resolve_liblouis_tables()` never downloads: it does step 1, then looks for tables an earlier fetch cached, and returns `None` if there are neither — same rationale as `resolve_lou_translate()`.
 
 ## Installing in a consuming repo
 

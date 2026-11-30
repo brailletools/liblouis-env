@@ -5,7 +5,12 @@ import shutil
 import sys
 from pathlib import Path
 
-from .fetch import ensure_installed, ensure_tables_installed, find_cached_windows_binary
+from .fetch import (
+    ensure_installed,
+    ensure_tables_installed,
+    find_cached_tables,
+    find_cached_windows_binary,
+)
 from .version import LIBLOUIS_VERSION
 
 __all__ = [
@@ -58,14 +63,17 @@ def get_lou_translate() -> Path:
 def resolve_liblouis_tables() -> Path | None:
     """Resolve the liblouis tables directory, without downloading anything.
 
-    Checks the LOUIS_TABLE_PATH env var (the same variable liblouis's own
-    tools read) — the first entry, if it's an OS-path-separated list.
-    Returns None if unset, never touches the network.
+    Resolution order:
+      1. LOUIS_TABLE_PATH env var (the same variable liblouis's own tools
+         read), if set — the first entry, if it's an OS-path-separated list
+      2. the tables a previous fetch left in the cache directory
+
+    Returns None if neither is there — never downloads or creates anything.
     """
     if override := os.environ.get("LOUIS_TABLE_PATH"):
         return Path(override.split(os.pathsep)[0])
 
-    return None
+    return find_cached_tables()
 
 
 def get_liblouis_tables() -> Path:

@@ -40,7 +40,8 @@ it.
 
 `fetchEasyApi()` (`src/fetchEasyApi.js`) applies a fix — see
 `src/patchEasyApi.js` — to the downloaded source before caching/vendoring it,
-giving the output buffer a generous fixed-minimum margin instead. If
+giving the output buffer a generous fixed-minimum margin instead, and passing
+liblouis both buffer lengths in widechars rather than bytes. If
 `EASY_API_REF` is ever bumped and `patchEasyApi`'s string match no longer
 finds the buggy block, it throws rather than silently vendoring the
 unpatched, unsafe file — update `src/patchEasyApi.js` to match the new

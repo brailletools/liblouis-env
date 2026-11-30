@@ -2,9 +2,15 @@ from __future__ import annotations
 
 import os
 import shutil
+import sys
 from pathlib import Path
 
-from .fetch import ensure_installed, ensure_tables_installed
+from .fetch import (
+    ensure_installed,
+    ensure_tables_installed,
+    find_cached_tables,
+    find_cached_windows_binary,
+)
 from .version import LIBLOUIS_VERSION
 
 __all__ = [
@@ -22,8 +28,10 @@ def resolve_lou_translate() -> Path | None:
     Resolution order:
       1. LOU_TRANSLATE_PATH env var, if set
       2. lou_translate already on PATH
+      3. Windows only: the binary a previous fetch left in the cache directory
+         (macOS/Linux installs go through a package manager, not the cache)
 
-    Returns None if neither is found — never fetches/installs, never touches
+    Returns None if none is found — never fetches/installs, never touches
     the network. The Python analog of the Node package's resolveLouTranslate();
     safe to call from tools that shouldn't surprise users with network access
     or sudo prompts.
@@ -33,6 +41,9 @@ def resolve_lou_translate() -> Path | None:
 
     if found := shutil.which("lou_translate"):
         return Path(found)
+
+    if sys.platform == "win32":
+        return find_cached_windows_binary()
 
     return None
 
@@ -52,14 +63,17 @@ def get_lou_translate() -> Path:
 def resolve_liblouis_tables() -> Path | None:
     """Resolve the liblouis tables directory, without downloading anything.
 
-    Checks the LOUIS_TABLE_PATH env var (the same variable liblouis's own
-    tools read) — the first entry, if it's an OS-path-separated list.
-    Returns None if unset, never touches the network.
+    Resolution order:
+      1. LOUIS_TABLE_PATH env var (the same variable liblouis's own tools
+         read), if set — the first entry, if it's an OS-path-separated list
+      2. the tables a previous fetch left in the cache directory
+
+    Returns None if neither is there — never downloads or creates anything.
     """
     if override := os.environ.get("LOUIS_TABLE_PATH"):
         return Path(override.split(os.pathsep)[0])
 
-    return None
+    return find_cached_tables()
 
 
 def get_liblouis_tables() -> Path:

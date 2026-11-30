@@ -9,6 +9,47 @@ import { zipSync } from 'fflate';
 import { JS_BUILD_REF } from '../src/jsBuildVersion.js';
 import { fetchJsBuildArchive } from '../src/fetchArchive.js';
 
+// readdirSync's `recursive` option is missing from early Node 18, which `engines` allows.
+function filesUnder(dir) {
+    return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+        const entryPath = path.join(dir, entry.name);
+        return entry.isDirectory() ? filesUnder(entryPath) : [entryPath];
+    });
+}
+
+test('fetchJsBuildArchive rejects zip entries that escape the extract dir', async (t) => {
+    const zipBuf = zipSync({
+        'js-build-x/build-no-tables-utf32.js': new TextEncoder().encode('// build'),
+        'js-build-x/../../escaped.txt': new TextEncoder().encode('escaped'),
+    });
+
+    const scratchHome = fs.mkdtempSync(path.join(os.tmpdir(), 'liblouis-env-web-slip-'));
+    const originalHome = process.env.HOME;
+    const originalXdg = process.env.XDG_CACHE_HOME;
+    process.env.HOME = scratchHome;
+    process.env.XDG_CACHE_HOME = path.join(scratchHome, '.cache');
+
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = async () => ({
+        ok: true,
+        status: 200,
+        arrayBuffer: async () => zipBuf.buffer.slice(zipBuf.byteOffset, zipBuf.byteOffset + zipBuf.byteLength),
+    });
+
+    t.after(() => {
+        globalThis.fetch = originalFetch;
+        if (originalHome === undefined) delete process.env.HOME;
+        else process.env.HOME = originalHome;
+        if (originalXdg === undefined) delete process.env.XDG_CACHE_HOME;
+        else process.env.XDG_CACHE_HOME = originalXdg;
+        fs.rmSync(scratchHome, { recursive: true, force: true });
+    });
+
+    await assert.rejects(fetchJsBuildArchive(), /path escapes/);
+
+    assert.deepEqual(filesUnder(scratchHome), []);
+});
+
 test('fetchJsBuildArchive extracts, strips top-level dir, and caches on disk', async (t) => {
     const zipBuf = zipSync({
         [`js-build-${JS_BUILD_REF.slice(0, 7)}/build-no-tables-utf32.js`]: new TextEncoder().encode('// build'),

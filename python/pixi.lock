@@ -553,8 +553,8 @@ packages:
   timestamp: 1778268942614
 - pypi: ./
   name: liblouis-env
-  version: 0.1.0
-  sha256: 633d2bf282285cdd1d43d1769b96df079ad6e08ac943b5ba97026355842cf980
+  version: 0.1.1
+  sha256: bbeefae3540dd5619e12861d0be6548e45aaa992a4ebc3d75fe1f9405f98559f
   requires_dist:
   - platformdirs>=4.0
   - requests>=2.32

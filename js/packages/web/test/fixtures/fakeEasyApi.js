@@ -56,19 +56,24 @@ const BUGGY_BLOCK = `\t\tvar inbuff_ptr = this.mem.transfer(this.capi, inbuf);
 
 const FIXED_BLOCK = `\t\tvar inbuff_ptr = this.mem.transfer(this.capi, inbuf);
 \t\tvar bufflen = this.mem.getBufferLength(inbuf);
+\t\t// lou_translateString takes both lengths in widechars (charSize bytes
+\t\t// each), while getBufferLength and _malloc count bytes.
+\t\tvar charSize = this.charSize();
+\t\t// A surrogate pair is two UTF-16 units but a single UTF-32 widechar.
+\t\tvar inLength = charSize === 4 ? Array.from(inbuf).length : inbuf.length;
 \t\t// liblouis output can need substantially more cells/characters than the
 \t\t// input; sizing the output buffer to exactly the input length silently
 \t\t// overflows the WASM heap for many real inputs, corrupting adjacent
 \t\t// allocations and crashing later (typically inside a subsequent _free()).
 \t\t// Use a generous, fixed-minimum margin for both directions.
-\t\tvar outCapacity = Math.max(bufflen * 32, 2048);
-\t\tvar outbuff_ptr = this.capi._malloc(outCapacity);
+\t\tvar outLength = Math.max(bufflen / charSize * 32, 2048);
+\t\tvar outbuff_ptr = this.capi._malloc(outLength * charSize);
 
 \t\tvar bufflen_ptr = this.capi._malloc(4);
 \t\tvar strlen_ptr = this.capi._malloc(4);
 
-\t\tthis.capi.setValue(bufflen_ptr, outCapacity, "i32");
-\t\tthis.capi.setValue(strlen_ptr, bufflen, "i32");
+\t\tthis.capi.setValue(bufflen_ptr, outLength, "i32");
+\t\tthis.capi.setValue(strlen_ptr, inLength, "i32");
 
 \t\tvar success = this.capi.ccall(backtranslate ?
 \t\t\t\t'lou_backTranslateString' :

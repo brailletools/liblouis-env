@@ -17,6 +17,22 @@ async function download(url) {
     return Buffer.from(await res.arrayBuffer());
 }
 
+// Resolve an archive entry name under root, rejecting any ("../", absolute
+// path, ...) that would be written outside it ("Zip Slip").
+function safeEntryPath(root, name) {
+    const out = path.resolve(root, name);
+    const relative = path.relative(root, out);
+    if (
+        relative === '' ||
+        relative === '..' ||
+        relative.startsWith(`..${path.sep}`) ||
+        path.isAbsolute(relative)
+    ) {
+        throw new LiblouisNotFoundError(`Refusing to extract ${JSON.stringify(name)}: path escapes ${root}`);
+    }
+    return out;
+}
+
 function findBinary(root, name) {
     const stack = [root];
     while (stack.length) {
@@ -33,7 +49,7 @@ function findBinary(root, name) {
     return null;
 }
 
-function which(name) {
+export function which(name) {
     try {
         const finder = process.platform === 'win32' ? 'where' : 'which';
         const found = execFileSync(finder, [name], { encoding: 'utf8' }).split('\n')[0].trim();
@@ -43,8 +59,22 @@ function which(name) {
     }
 }
 
+function windowsArch() {
+    return process.arch === 'x64' ? 'win64' : 'win32';
+}
+
+/**
+ * Return the lou_translate.exe that fetchWindows() previously extracted under
+ * dir, or null. Read-only: never downloads, extracts or creates anything.
+ */
+export function findCachedWindowsBinary(dir) {
+    const extractDir = path.join(dir, windowsArch());
+    if (!fs.existsSync(extractDir)) return null;
+    return findBinary(extractDir, 'lou_translate.exe');
+}
+
 export async function fetchWindows(dir) {
-    const arch = process.arch === 'x64' ? 'win64' : 'win32';
+    const arch = windowsArch();
     const zipPath = path.join(dir, `liblouis-${arch}.zip`);
     if (!fs.existsSync(zipPath)) {
         const buf = await download(`${GITHUB_RELEASE_BASE}/liblouis-${LIBLOUIS_VERSION}-${arch}.zip`);
@@ -53,9 +83,12 @@ export async function fetchWindows(dir) {
     const extractDir = path.join(dir, arch);
     if (!fs.existsSync(extractDir)) {
         const entries = unzipSync(fs.readFileSync(zipPath));
-        for (const [name, data] of Object.entries(entries)) {
-            if (name.endsWith('/')) continue;
-            const out = path.join(extractDir, name);
+        // Validate every entry before writing any: a partly extracted directory
+        // would be treated as complete by the next call.
+        const files = Object.entries(entries)
+            .filter(([name]) => !name.endsWith('/'))
+            .map(([name, data]) => [safeEntryPath(extractDir, name), data]);
+        for (const [out, data] of files) {
             fs.mkdirSync(path.dirname(out), { recursive: true });
             fs.writeFileSync(out, data);
         }

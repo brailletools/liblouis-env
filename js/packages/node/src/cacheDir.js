@@ -14,8 +14,13 @@ function platformCacheBase() {
     return process.env.XDG_CACHE_HOME || path.join(os.homedir(), '.cache');
 }
 
+/** Where cacheDir() lives, without creating it. */
+export function cachePath() {
+    return path.join(platformCacheBase(), 'liblouis-env', LIBLOUIS_VERSION);
+}
+
 export function cacheDir() {
-    const dir = path.join(platformCacheBase(), 'liblouis-env', LIBLOUIS_VERSION);
+    const dir = cachePath();
     fs.mkdirSync(dir, { recursive: true });
     return dir;
 }

@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
+import { cacheDir } from '../src/cacheDir.js';
 import { EASY_API_REF } from '../src/easyApiVersion.js';
 import { fetchEasyApi } from '../src/fetchEasyApi.js';
 import { FAKE_UNPATCHED_EASY_API, FAKE_PATCHED_EASY_API } from './fixtures/fakeEasyApi.js';
@@ -35,6 +36,10 @@ test('fetchEasyApi downloads, patches, and caches easy-api.js', async (t) => {
         else process.env.XDG_CACHE_HOME = originalXdg;
         fs.rmSync(scratchHome, { recursive: true, force: true });
     });
+
+    // A copy cached by an earlier version of the patch must not be reused.
+    const stale = path.join(cacheDir(`easy-api-${EASY_API_REF}`), 'easy-api.js');
+    fs.writeFileSync(stale, '// stale patch');
 
     const dest1 = await fetchEasyApi();
     assert.ok(fs.existsSync(dest1));

@@ -14,13 +14,14 @@ LOU_TRANSLATE = get_lou_translate()  # Path to a working lou_translate binary
 
 1. the `LOU_TRANSLATE_PATH` environment variable, if set
 2. `lou_translate` already on `PATH`
-3. a platform-specific fetch/install, cached under a version-specific directory:
+3. on Windows, a binary already in the cache directory from an earlier fetch
+4. a platform-specific fetch/install, cached under a version-specific directory:
    - **Windows**: downloads the official `win64`/`win32` zip from the pinned
      [liblouis GitHub release](https://github.com/liblouis/liblouis/releases) and extracts     `lou_translate.exe`
    - **macOS**: `brew install liblouis`
    - **Linux**: `apt-get install liblouis-bin` or `dnf install liblouis`
 
-`resolve_lou_translate()` does only steps 1-2 — returns `None` instead of falling back to
+`resolve_lou_translate()` does only steps 1-3 — returns `None` instead of falling back to
 a fetch/install, for callers that don't want to risk a surprise network call or `sudo`
 prompt (the Python analog of the Node package's `resolveLouTranslate()`).
 

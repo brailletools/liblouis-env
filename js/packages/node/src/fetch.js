@@ -33,7 +33,7 @@ function findBinary(root, name) {
     return null;
 }
 
-function which(name) {
+export function which(name) {
     try {
         const finder = process.platform === 'win32' ? 'where' : 'which';
         const found = execFileSync(finder, [name], { encoding: 'utf8' }).split('\n')[0].trim();
@@ -43,8 +43,22 @@ function which(name) {
     }
 }
 
+function windowsArch() {
+    return process.arch === 'x64' ? 'win64' : 'win32';
+}
+
+/**
+ * Return the lou_translate.exe that fetchWindows() previously extracted under
+ * dir, or null. Read-only: never downloads, extracts or creates anything.
+ */
+export function findCachedWindowsBinary(dir) {
+    const extractDir = path.join(dir, windowsArch());
+    if (!fs.existsSync(extractDir)) return null;
+    return findBinary(extractDir, 'lou_translate.exe');
+}
+
 export async function fetchWindows(dir) {
-    const arch = process.arch === 'x64' ? 'win64' : 'win32';
+    const arch = windowsArch();
     const zipPath = path.join(dir, `liblouis-${arch}.zip`);
     if (!fs.existsSync(zipPath)) {
         const buf = await download(`${GITHUB_RELEASE_BASE}/liblouis-${LIBLOUIS_VERSION}-${arch}.zip`);

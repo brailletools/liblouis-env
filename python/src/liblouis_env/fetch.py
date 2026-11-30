@@ -17,8 +17,13 @@ class LiblouisNotFoundError(RuntimeError):
     """Raised when lou_translate could not be located or installed."""
 
 
+def _cache_path() -> Path:
+    """Where _cache_dir() lives, without creating it."""
+    return platformdirs.user_cache_path("liblouis-env") / LIBLOUIS_VERSION
+
+
 def _cache_dir() -> Path:
-    d = platformdirs.user_cache_path("liblouis-env") / LIBLOUIS_VERSION
+    d = _cache_path()
     d.mkdir(parents=True, exist_ok=True)
     return d
 
@@ -56,8 +61,20 @@ def _safe_extractall(t: tarfile.TarFile, dest: Path) -> None:
     t.extractall(dest)
 
 
+def _windows_arch() -> str:
+    return "win64" if sys.maxsize > 2**32 else "win32"
+
+
+def find_cached_windows_binary() -> Path | None:
+    """Return the lou_translate.exe a previous fetch left in the cache, or None.
+
+    Read-only: never downloads, extracts or creates anything.
+    """
+    return _find_binary(_cache_path() / _windows_arch(), "lou_translate.exe")
+
+
 def _fetch_windows(cache_dir: Path) -> Path:
-    arch = "win64" if sys.maxsize > 2**32 else "win32"
+    arch = _windows_arch()
     zip_path = cache_dir / f"liblouis-{arch}.zip"
     if not zip_path.exists():
         _download(f"{GITHUB_RELEASE_BASE}/liblouis-{LIBLOUIS_VERSION}-{arch}.zip", zip_path)

@@ -46,13 +46,18 @@ test('resolveLouTranslate finds a binary on PATH', (t) => {
 test('resolveLouTranslate returns null when nothing is found', () => {
     const previousEnvPath = process.env.LOU_TRANSLATE_PATH;
     const previousPath = process.env.PATH;
+    const previousLocalAppData = process.env.LOCALAPPDATA;
     delete process.env.LOU_TRANSLATE_PATH;
     process.env.PATH = fs.mkdtempSync(path.join(os.tmpdir(), 'liblouis-env-empty-path-'));
+    // On Windows, keep a real cached binary from satisfying the lookup.
+    process.env.LOCALAPPDATA = process.env.PATH;
 
     try {
         assert.equal(resolveLouTranslate(), null);
     } finally {
         process.env.PATH = previousPath;
         if (previousEnvPath !== undefined) process.env.LOU_TRANSLATE_PATH = previousEnvPath;
+        if (previousLocalAppData === undefined) delete process.env.LOCALAPPDATA;
+        else process.env.LOCALAPPDATA = previousLocalAppData;
     }
 });

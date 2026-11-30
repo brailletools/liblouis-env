@@ -10,8 +10,8 @@ strategy, ported to JS.
 ```js
 import { resolveLouTranslate, getLouTranslate } from '@brailletools/liblouis-env';
 
-// Resolve-only: checks LOU_TRANSLATE_PATH env var and PATH. Returns null if not
-// found. Never installs anything, never touches the network — safe to call from
+// Resolve-only: checks LOU_TRANSLATE_PATH env var, PATH, and (on Windows) the
+// cache that liblouis-fetch downloads into. Returns null if not found. Never installs anything, never touches the network — safe to call from
 // inside a CLI tool without surprising the user.
 const path = resolveLouTranslate();
 

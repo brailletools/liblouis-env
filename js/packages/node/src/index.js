@@ -1,6 +1,5 @@
-import { execFileSync } from 'node:child_process';
-
-import { ensureInstalled, LiblouisNotFoundError } from './fetch.js';
+import { cachePath } from './cacheDir.js';
+import { ensureInstalled, findCachedWindowsBinary, LiblouisNotFoundError, which } from './fetch.js';
 import { LIBLOUIS_VERSION } from './version.js';
 
 export { LIBLOUIS_VERSION, ensureInstalled, LiblouisNotFoundError };
@@ -11,20 +10,19 @@ export { LIBLOUIS_VERSION, ensureInstalled, LiblouisNotFoundError };
  * Resolution order:
  *   1. LOU_TRANSLATE_PATH env var, if set
  *   2. lou_translate already on PATH
+ *   3. Windows only: the binary a previous fetch left in the cache directory
+ *      (macOS/Linux installs go through a package manager, not the cache)
  *
- * Returns null if neither is found — never fetches/installs, never touches the
+ * Returns null if none is found — never fetches/installs, never touches the
  * network. Safe to call from inside a CLI tool that shouldn't surprise users with
  * network access or sudo prompts.
  */
 export function resolveLouTranslate() {
     if (process.env.LOU_TRANSLATE_PATH) return process.env.LOU_TRANSLATE_PATH;
-    try {
-        const finder = process.platform === 'win32' ? 'where' : 'which';
-        const found = execFileSync(finder, ['lou_translate'], { encoding: 'utf8' }).split('\n')[0].trim();
-        return found || null;
-    } catch {
-        return null;
-    }
+    const found = which('lou_translate');
+    if (found) return found;
+    if (process.platform === 'win32') return findCachedWindowsBinary(cachePath());
+    return null;
 }
 
 /**

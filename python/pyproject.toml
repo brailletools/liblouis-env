@@ -1,6 +1,6 @@
 [project]
 name = "liblouis-env"
-version = "0.1.1"
+version = "0.1.2"
 description = "Cross-platform locator/installer for the liblouis lou_translate binary"
 readme = "README.md"
 requires-python = ">=3.9"

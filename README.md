@@ -28,12 +28,12 @@ pixi run test
 - **Node CLI/subprocess** — [`js/packages/node`](js/packages/node/README.md)
   (`@brailletools/liblouis-env`). Install with:
   ```
-  pnpm add "@brailletools/liblouis-env@github:brailletools/liblouis-env#path:/js/packages/node"
+  npm install @brailletools/liblouis-env
   ```
 - **Browser/WASM** — [`js/packages/web`](js/packages/web/README.md)
   (`@brailletools/liblouis-env-web`). Install with:
   ```
-  pnpm add -D "@brailletools/liblouis-env-web@github:brailletools/liblouis-env#path:/js/packages/web"
+  npm install --save-dev @brailletools/liblouis-env-web
   ```
 
 Both live under `js/` as a pnpm workspace, developed independently of the Python package:

@@ -80,11 +80,13 @@ webeditor's `+page.svelte` for a working example).
 > missing trailing slash will cause table loads to silently fail with a
 > wrong URL.
 
-## Installing in a consuming repo (pnpm)
+## Installing
 
 ```
-pnpm add -D "@brailletools/liblouis-env-web@github:brailletools/liblouis-env#path:/js/packages/web"
+npm install --save-dev @brailletools/liblouis-env-web
 ```
+
+(or `pnpm add -D` / `yarn add -D`).
 
 Then chain the fetch into your dev/build scripts (pnpm doesn't run
 `pre`/`post` lifecycle scripts by default, so call it explicitly):

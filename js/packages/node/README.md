@@ -20,11 +20,13 @@ const path = resolveLouTranslate();
 const path2 = await getLouTranslate();
 ```
 
-## Installing in a consuming repo (pnpm)
+## Installing
 
 ```
-pnpm add "@brailletools/liblouis-env@github:brailletools/liblouis-env#path:/js/packages/node"
+npm install @brailletools/liblouis-env
 ```
+
+(or `pnpm add` / `yarn add`).
 
 ## Explicit fetch (CI / Docker)
 
